@@ -86,15 +86,14 @@ public class ShuffleController : ControllerBase
             .Where(i => i.RunTimeTicks.HasValue && i.RunTimeTicks.Value > 0)
             .ToList();
 
-        // Playlists store items as LinkedChildren rather than direct children —
-        // fall back to resolving them if the standard query returned nothing.
-        if (allItems.Count == 0 && folder is MediaBrowser.Controller.Entities.Folder folderItem
-            && folderItem.LinkedChildren.Length > 0)
+        // Playlists store items as LinkedChildren rather than direct children, and a
+        // playlist's entries carry only a Path — LinkedChild.ItemId is null, so it
+        // cannot be resolved directly. GetLinkedChildren() does the path lookup.
+        if (allItems.Count == 0 && folder is MediaBrowser.Controller.Entities.Folder folderItem)
         {
-            allItems = folderItem.LinkedChildren
-                .Select(lc => _libraryManager.GetItemById(lc.ItemId ?? Guid.Empty))
-                .Where(i => i is not null && i.RunTimeTicks.HasValue && i.RunTimeTicks.Value > 0)
-                .ToList()!;
+            allItems = folderItem.GetLinkedChildren()
+                .Where(i => i is Video && !i.IsVirtualItem && i.RunTimeTicks.HasValue && i.RunTimeTicks.Value > 0)
+                .ToList();
         }
 
         if (allItems.Count == 0)
